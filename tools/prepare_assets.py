@@ -143,7 +143,9 @@ def enable_pwa(src: str, stage: str) -> None:
     image = Image.open(icon_src).convert("RGBA")
     for size in (144, 180, 512):
         out = os.path.join(stage, "资源", f"pwa-{size}.png")
-        image.resize((size, size), Image.LANCZOS).save(out)
+        # 量化成 256 色调色板：512 图标从 ~430KB 降到几十 KB，纯色 Logo 观感无损
+        icon = image.resize((size, size), Image.LANCZOS)
+        icon.convert("P", palette=Image.ADAPTIVE, colors=256).save(out, optimize=True)
 
     preset = os.path.join(stage, "export_presets.cfg")
     with open(preset, encoding="utf-8") as fh:
