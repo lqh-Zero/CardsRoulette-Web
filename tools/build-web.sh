@@ -42,18 +42,8 @@ echo "== 4/5 导入资源 =="
 
 echo "== 5/5 导出 Web =="
 rm -f "$OUT/index.pck"
-# 模板选择：默认用仓库内固定的轻量模板（.templates/ 下，不入 git），
-# 保证「下次正式更新前」每次构建产出一致；TEMPLATE_ZIP 可显式覆盖，
-# 传 TEMPLATE_ZIP=official 则回退官方模板。
+# 可选：TEMPLATE_ZIP 指向自编译的 Web 模板（Releases 里的 zip）。
 # 只写进构建副本的 export_presets.cfg，不动主仓库、也不动全局模板目录。
-LOCKED_TEMPLATE="$OUT/.templates/godot-web-lite-4.7.1.zip"
-if [ -z "${TEMPLATE_ZIP:-}" ] && [ -f "$LOCKED_TEMPLATE" ]; then
-  TEMPLATE_ZIP="$LOCKED_TEMPLATE"
-fi
-if [ "${TEMPLATE_ZIP:-}" = "official" ]; then
-  TEMPLATE_ZIP=""
-  echo "  使用官方模板"
-fi
 if [ -n "${TEMPLATE_ZIP:-}" ]; then
   if [ ! -f "$TEMPLATE_ZIP" ]; then
     echo "找不到模板：$TEMPLATE_ZIP" >&2

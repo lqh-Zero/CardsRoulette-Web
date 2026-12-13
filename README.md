@@ -44,18 +44,6 @@ git add -A && git commit -m "build: 更新网页版构建" && git push
 
 可用环境变量覆盖：`SRC=`、`STAGE=`、`OUT=`、`GODOT=`。BGM 码率在脚本顶部 `BGM_BITRATE` 调整。
 
-### 版本已锁定（VERSION.lock.json）
-
-当前网页版锁定在 **Godot 4.7.1-stable + 轻量 Web 模板 4.7.1**，直到下次正式更新前都使用这一版：
-
-- 模板本地备份：`.templates/godot-web-lite-4.7.1.zip`（不入 git，7.1 MB）
-- 校验值与体积记录：`VERSION.lock.json`
-- `tools/build-web.sh` 现在**自动**使用这个备份模板，不带任何参数也能复现一致产物
-- 需要临时回退官方模板：`TEMPLATE_ZIP=official tools/build-web.sh`
-- 重新编译模板：`tools/build-template-lite.sh`（需 godot 源码 + emsdk 4.0.11）
-
-**正式更新流程**：换模板 → 复制到 `.templates/` → 更新 `VERSION.lock.json` 的 sha256 → 上传新 Release → 重新构建并推送。
-
 ### 使用自编译引擎模板
 
 ```bash
