@@ -1,0 +1,35 @@
+{
+  "说明": "网页版的固定版本记录。下次正式更新（升级引擎 / 改裁剪模块 / 改构建参数）时才更新本文件，并重新打包模板上传 Release。",
+  "锁定时间": "2026-12-13",
+  "引擎": {
+    "版本": "4.7.1-stable",
+    "commit": "a13da4feb",
+    "编辑器": "/home/user/.local/bin/godot 4.7.1.stable.official.a13da4feb"
+  },
+  "web模板": {
+    "本地备份": ".templates/godot-web-lite-4.7.1.zip",
+    "github_release": "https://github.com/lqh-Zero/CardsRoulette-Web/releases/tag/web-template-4.7.1-lite",
+    "sha256": "e8b6cc877306ff8739ed359495cf8005d304a88c3fdaa23874e4fd031d2130cd",
+    "大小": 7426476,
+    "编译参数": "threads=no dlink_enabled=no disable_3d=yes lto=thin + 模块裁剪（见 tools/build-template-lite.sh）",
+    "emsdk": "4.0.11"
+  },
+  "产物": {
+    "index.wasm": {
+      "size": 28669945,
+      "sha256": "7e2ff8127d673224aad6a6bb14382d7991fcb905fec35c103422ef441868bc60"
+    },
+    "index.pck": {
+      "size": 20665608,
+      "sha256": "23aee8073b85be2849dd06cb6af0f037a7a45d806e24297c9e9ed9ab29f00b28"
+    }
+  },
+  "资源优化参数": {
+    "贴图有损质量": "0.85（<32KB 跳过，游戏/bg.png 保持无损）",
+    "BGM": "44.1kHz / 96kbps 立体声",
+    "使用音效": "44.1kHz / 96kbps 单声道",
+    "字体": "unifont 覆盖 GBK 全量；Lyusung/Chusung 覆盖 GB2312 一级汉字",
+    "PWA": "启用，三档图标 256 色量化"
+  },
+  "构建命令": "tools/build-web.sh（默认自动使用 .templates/ 内的固定模板）"
+}
