@@ -11,8 +11,8 @@
 | 文件 | 原始导出 | 瘦身后 |
 | --- | --- | --- |
 | index.pck | 38.4 MB | 19.7 MB |
-| index.wasm | 37.7 MB（gzip 后 10.2 MB） | 不变 |
-| 首屏实际传输 | ~49 MB | ~30 MB |
+| index.wasm | 37.7 MB（gzip 后 10.2 MB） | 27.3 MB（gzip 后 7.0 MB） |
+| 首屏实际传输 | ~49 MB | **~26 MB** |
 
 ## 网页版做了哪些瘦身
 
@@ -24,6 +24,7 @@
 4. **贴图有损导入**：67 张 32KB 以上的贴图改为有损 WebP（统一 0.85）。卡牌图标 512×512 无损时单张约 143KB，有损后 33KB。噪点底图 `bg.png` 保持无损。
 5. **使用音效降码率**：`音效/使用/` 9 个道具音效原为 350kbps 立体声，改 96kbps 单声道，1.85 MB → 0.47 MB（短音效无可闻差异）。
 6. **排除非游戏资源**：`.screenshots`、`文档`、`测试` 等目录不进包。
+7. **自编译轻量引擎模板**：从 4.7.1-stable 源码裁掉 3D/XR/VR、WebRTC/WebSocket/ENet、CSG/GridMap/导航、glTF/FBX、Basis/ASTC/ETC/BC 贴图编解码、zip/regex/noise/jsonrpc/VisualShader、Embree 光线投射、Lightmap 等模块，wasm 从 37.7 MB 降到 27.3 MB。产物在 Releases：`web-template-4.7.1-lite`。
 
 ## 重新构建
 
@@ -42,6 +43,17 @@ git add -A && git commit -m "build: 更新网页版构建" && git push
 - 产物输出到本仓库根目录
 
 可用环境变量覆盖：`SRC=`、`STAGE=`、`OUT=`、`GODOT=`。BGM 码率在脚本顶部 `BGM_BITRATE` 调整。
+
+### 使用自编译引擎模板
+
+```bash
+gh release download web-template-4.7.1-lite -R lqh-Zero/CardsRoulette-Web \
+  -p '*.zip' -O /tmp/godot-web-lite.zip
+TEMPLATE_ZIP=/tmp/godot-web-lite.zip tools/build-web.sh
+```
+
+`TEMPLATE_ZIP` 只写进构建副本的 `export_presets.cfg`，不覆盖全局模板目录，
+也不影响桌面/安卓构建；不传该变量时仍用官方模板。
 
 ## PWA（第二次打开秒进）
 

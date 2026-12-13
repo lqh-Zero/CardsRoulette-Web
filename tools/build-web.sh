@@ -42,6 +42,31 @@ echo "== 4/5 导入资源 =="
 
 echo "== 5/5 导出 Web =="
 rm -f "$OUT/index.pck"
+# 可选：TEMPLATE_ZIP 指向自编译的 Web 模板（Releases 里的 zip）。
+# 只写进构建副本的 export_presets.cfg，不动主仓库、也不动全局模板目录。
+if [ -n "${TEMPLATE_ZIP:-}" ]; then
+  if [ ! -f "$TEMPLATE_ZIP" ]; then
+    echo "找不到模板：$TEMPLATE_ZIP" >&2
+    exit 1
+  fi
+  python3 - "$STAGE/export_presets.cfg" "$TEMPLATE_ZIP" <<'PY'
+import re, sys
+
+cfg, zip_path = sys.argv[1], sys.argv[2]
+text = open(cfg, encoding="utf-8").read()
+match = re.search(r'\[preset\.(\d+)\]\s*\nname="Web"', text)
+if not match:
+    raise SystemExit("构建副本里找不到 Web 预设")
+head = f"[preset.{match.group(1)}.options]"
+start = text.index(head)
+end = text.find("\n[", start + 1)
+end = len(text) if end == -1 else end
+block = re.sub(r'custom_template/release="[^"]*"',
+               f'custom_template/release="{zip_path}"', text[start:end])
+open(cfg, "w", encoding="utf-8").write(text[:start] + block + text[end:])
+print("  使用自定义模板:", zip_path)
+PY
+fi
 "$GODOT" --headless --path "$STAGE" --export-release "Web" "$OUT/index.html" >/tmp/web-build-export.log 2>&1 || true
 if [ ! -f "$OUT/index.pck" ]; then
   echo "导出失败，日志见 /tmp/web-build-export.log" >&2
