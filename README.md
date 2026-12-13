@@ -10,9 +10,9 @@
 
 | 文件 | 原始导出 | 瘦身后 |
 | --- | --- | --- |
-| index.pck | 38.4 MB | 23.1 MB |
+| index.pck | 38.4 MB | 19.7 MB |
 | index.wasm | 37.7 MB（gzip 后 10.2 MB） | 不变 |
-| 首屏实际传输 | ~49 MB | ~34 MB |
+| 首屏实际传输 | ~49 MB | ~30 MB |
 
 ## 网页版做了哪些瘦身
 
@@ -21,8 +21,9 @@
 1. **字体子集化**：`unifont.otf` 保留 GBK 全量字符（约 2.1 万字，玩家名不会变豆腐块），`Lyusung` / `Chusung` 只保留项目实际用到的字。9.4 MB → 4.5 MB。
 2. **BGM 重编码**：8 首 ogg 统一 44.1kHz / 96kbps，16.8 MB → 12.1 MB。
 3. **开场视频替换**：网页版本来就不播放 Theora 视频（`启动Logo.gd` 用静态 Logo 代替），把 3 MB 的 `Logo动画.ogv` 换成 1 帧占位，场景引用不报错。
-4. **大图有损导入**：43 张大图改为有损 WebP（卡牌图标 0.9，其余 0.85），噪点底图 `bg.png` 保持无损。
-5. **排除非游戏资源**：`.screenshots`、`文档`、`测试` 等目录不进包。
+4. **贴图有损导入**：67 张 32KB 以上的贴图改为有损 WebP（统一 0.85）。卡牌图标 512×512 无损时单张约 143KB，有损后 33KB。噪点底图 `bg.png` 保持无损。
+5. **使用音效降码率**：`音效/使用/` 9 个道具音效原为 350kbps 立体声，改 96kbps 单声道，1.85 MB → 0.47 MB（短音效无可闻差异）。
+6. **排除非游戏资源**：`.screenshots`、`文档`、`测试` 等目录不进包。
 
 ## 重新构建
 
@@ -47,7 +48,7 @@ git add -A && git commit -m "build: 更新网页版构建" && git push
 构建时会把 Web 预设的 `progressive_web_app/enabled` 打开（只改构建副本，不动主仓库），
 导出 `index.manifest.json`、`index.service.worker.js`、三档图标（由 `Logo/icon.png` 生成）。
 
-- **首次访问**：照常下载约 34 MB，加载完成后 Service Worker 把整包写进缓存。
+- **首次访问**：照常下载约 30 MB，加载完成后 Service Worker 把整包写进缓存。
 - **之后访问**：直接走缓存，实测本机二次加载 0.3 秒；断网也能启动。
 - **更新版本**：Service Worker 的 `CACHE_VERSION` 由构建内容生成，新包推送后缓存自动失效重建。
 - 手机浏览器可「添加到主屏幕」，以独立窗口横屏运行。
@@ -56,4 +57,4 @@ git add -A && git commit -m "build: 更新网页版构建" && git push
 
 - 字体子集覆盖 GBK，极少数超出 GBK 的生僻字在网页版会缺字（桌面版仍用完整字体）。
 - BGM 96kbps 有轻微高频损失，需要更高保真可把 `BGM_BITRATE` 改成 `128k`（首屏 +2 MB）。
-- 首次加载仍需下载约 34 MB；之后由 Service Worker 接管，秒开且可离线。
+- 首次加载仍需下载约 30 MB；之后由 Service Worker 接管，秒开且可离线。

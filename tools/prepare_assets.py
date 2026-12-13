@@ -19,11 +19,16 @@ TEXT_EXT = (".gd", ".tscn", ".tres", ".csv", ".bbcode", ".txt", ".json", ".md")
 SKIP_DIRS = {".git", ".godot", ".screenshots", "文档", "测试", ".uploads",
              ".trae-html-share-packages", ".migration"}
 
-# 有损质量：卡牌图标是视觉主体，给高一点；其余大图 0.85
-QUALITY_CARD_ICON = "0.9"
+# 有损质量：卡牌图标在卡面上显示不到 200px，0.85 已足够；其余大图同为 0.85
+QUALITY_CARD_ICON = "0.85"
 QUALITY_OTHER = "0.85"
+# 低于该体积的贴图不值得有损（省不下几百字节，反而可能糊）
+MIN_TEXTURE_BYTES = 32 * 1024
 # 噪点底图压缩收益低、痕迹明显，保持无损
 KEEP_LOSSLESS = {"游戏/bg.png"}
+# 使用类音效源文件是 350kbps 立体声，实际只需要单声道 96k
+SFX_DIR = "音效/使用"
+SFX_BITRATE = "96k"
 
 
 def collect_chars(src: str) -> set[str]:
@@ -112,7 +117,7 @@ def patch_imports(stage: str) -> int:
             rel = os.path.relpath(png, stage).replace(os.sep, "/")
             if rel in KEEP_LOSSLESS or not os.path.exists(png):
                 continue
-            if os.path.getsize(png) < 200 * 1024:
+            if os.path.getsize(png) < MIN_TEXTURE_BYTES:
                 continue
             quality = QUALITY_CARD_ICON if rel.startswith("游戏/卡牌/图标/") else QUALITY_OTHER
             with open(imp, encoding="utf-8") as fh:
@@ -125,6 +130,32 @@ def patch_imports(stage: str) -> int:
                     fh.write(new)
                 count += 1
     return count
+
+
+def recompress_sfx(stage: str) -> None:
+    """使用类音效降码率：350kbps 立体声 → 96k 单声道（只改构建副本）。
+
+    这些音效都是道具使用时播一次的短音效（<1 秒），高码率和立体声纯属浪费。
+    """
+    import subprocess
+
+    folder = os.path.join(stage, SFX_DIR)
+    if not os.path.isdir(folder):
+        return
+    names = [f for f in sorted(os.listdir(folder)) if f.endswith(".ogg")]
+    before_sum = after_sum = 0
+    for name in names:
+        path = os.path.join(folder, name)
+        before_sum += os.path.getsize(path)
+        tmp = path + ".tmp.ogg"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", path, "-vn",
+             "-ac", "1", "-ar", "44100", "-c:a", "libvorbis", "-b:a", SFX_BITRATE, tmp],
+            check=True)
+        os.replace(tmp, path)
+        after_sum += os.path.getsize(path)
+    if names:
+        print(f"  使用音效 {len(names)} 个 {before_sum/1048576:.2f}MB -> {after_sum/1048576:.2f}MB")
 
 
 def enable_pwa(src: str, stage: str) -> None:
@@ -182,6 +213,7 @@ def main() -> int:
                 os.path.join(font_dir, "Chusung.ttf"), display_chars)
 
     print(f"有损 WebP 贴图: {patch_imports(stage)} 张")
+    recompress_sfx(stage)
     enable_pwa(src, stage)
     return 0
 
