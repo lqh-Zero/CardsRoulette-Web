@@ -127,6 +127,38 @@ def patch_imports(stage: str) -> int:
     return count
 
 
+def enable_pwa(src: str, stage: str) -> None:
+    """开启 PWA：生成三档图标并写入构建副本的导出预设。
+
+    PWA 打开后 Godot 会导出 manifest.json + service worker，
+    第二次打开直接走缓存（首次仍需下载整包）。
+    只改构建副本，主仓库的 export_presets.cfg 不动。
+    """
+    from PIL import Image
+
+    icon_src = os.path.join(src, "Logo/icon.png")
+    if not os.path.exists(icon_src):
+        print("  跳过 PWA：找不到 Logo/icon.png")
+        return
+    image = Image.open(icon_src).convert("RGBA")
+    for size in (144, 180, 512):
+        out = os.path.join(stage, "资源", f"pwa-{size}.png")
+        image.resize((size, size), Image.LANCZOS).save(out)
+
+    preset = os.path.join(stage, "export_presets.cfg")
+    with open(preset, encoding="utf-8") as fh:
+        text = fh.read()
+    text = text.replace("progressive_web_app/enabled=false",
+                        "progressive_web_app/enabled=true")
+    for size in (144, 180, 512):
+        text = re.sub(rf'progressive_web_app/icon_{size}x{size}="[^"]*"',
+                      f'progressive_web_app/icon_{size}x{size}="res://资源/pwa-{size}.png"',
+                      text)
+    with open(preset, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    print("  PWA 已开启：manifest + service worker + 三档图标")
+
+
 def main() -> int:
     if len(sys.argv) != 3:
         print("用法: prepare_assets.py <主仓库> <构建副本>")
@@ -148,6 +180,7 @@ def main() -> int:
                 os.path.join(font_dir, "Chusung.ttf"), display_chars)
 
     print(f"有损 WebP 贴图: {patch_imports(stage)} 张")
+    enable_pwa(src, stage)
     return 0
 
 

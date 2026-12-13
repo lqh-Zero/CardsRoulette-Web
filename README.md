@@ -10,9 +10,9 @@
 
 | 文件 | 原始导出 | 瘦身后 |
 | --- | --- | --- |
-| index.pck | 38.4 MB | 22.6 MB |
+| index.pck | 38.4 MB | 23.1 MB |
 | index.wasm | 37.7 MB（gzip 后 10.2 MB） | 不变 |
-| 首屏实际传输 | ~49 MB | ~33 MB |
+| 首屏实际传输 | ~49 MB | ~34 MB |
 
 ## 网页版做了哪些瘦身
 
@@ -42,8 +42,18 @@ git add -A && git commit -m "build: 更新网页版构建" && git push
 
 可用环境变量覆盖：`SRC=`、`STAGE=`、`OUT=`、`GODOT=`。BGM 码率在脚本顶部 `BGM_BITRATE` 调整。
 
+## PWA（第二次打开秒进）
+
+构建时会把 Web 预设的 `progressive_web_app/enabled` 打开（只改构建副本，不动主仓库），
+导出 `index.manifest.json`、`index.service.worker.js`、三档图标（由 `Logo/icon.png` 生成）。
+
+- **首次访问**：照常下载约 34 MB，加载完成后 Service Worker 把整包写进缓存。
+- **之后访问**：直接走缓存，实测本机二次加载 0.3 秒；断网也能启动。
+- **更新版本**：Service Worker 的 `CACHE_VERSION` 由构建内容生成，新包推送后缓存自动失效重建。
+- 手机浏览器可「添加到主屏幕」，以独立窗口横屏运行。
+
 ## 已知取舍
 
 - 字体子集覆盖 GBK，极少数超出 GBK 的生僻字在网页版会缺字（桌面版仍用完整字体）。
 - BGM 96kbps 有轻微高频损失，需要更高保真可把 `BGM_BITRATE` 改成 `128k`（首屏 +2 MB）。
-- 首次加载仍需下载约 33 MB；二次打开受 GitHub Pages 的 `max-age=600` 影响，十分钟内不重复下载。
+- 首次加载仍需下载约 34 MB；之后由 Service Worker 接管，秒开且可离线。
